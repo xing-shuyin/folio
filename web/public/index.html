@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>极简文档工作台</title>
+	<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+	<aside class="sidebar">
+		<div class="sb-head">
+			<span class="sb-label">文档目录</span>
+			<div class="sb-actions">
+				<button id="btnNewFolder" class="icon-btn" title="新建文件夹">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 10v6M9 13h6M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+				</button>
+				<button id="btnNewDoc" class="icon-btn" title="在当前文件夹新建文档">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6M12 12v6"/></svg>
+				</button>
+			</div>
+		</div>
+		<div id="tree" class="tree"></div>
+	</aside>
+
+	<main class="main">
+		<header class="topbar">
+			<div id="crumb" class="crumb"></div>
+			<div class="top-actions">
+				<span id="saveDot" class="save-dot">自动保存</span>
+				<button id="topNewDoc" class="top-btn" title="在当前文件夹新建文档">
+					<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M12 5v14"/></svg>
+					新建
+				</button>
+				<button id="topCopy" class="top-btn" title="复制 Markdown 源码">
+					<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+					复制
+				</button>
+				<button id="topExport" class="top-btn" title="导出 .md 文件">
+					<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+					导出
+				</button>
+				<button id="topDelete" class="top-btn danger" title="删除当前文档">
+					<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+				</button>
+				<div class="divider"></div>
+				<button id="topAi" class="ai-pill">
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+					导入 B 站视频
+				</button>
+			</div>
+		</header>
+
+		<div id="canvas" class="canvas">
+			<div class="doc-container">
+				<div class="hint-bar">单击任意行编辑 · 任意位置输入 <code>/</code> 唤出斜杠命令（/h1、/bold、/code 等）· 切换行或失焦自动保存</div>
+				<div id="docLines"></div>
+			</div>
+		</div>
+	</main>
+
+	<div id="ctxMenu" class="ctx-menu"></div>
+	<div id="slashMenu" class="slash-menu"></div>
+
+	<div id="aiModal" class="modal-mask">
+		<div class="modal">
+			<div class="modal-input-wrap">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+				<input id="bvInput" type="text" placeholder="粘贴 B 站 BV 号或视频链接（如 BV1E8W36REuM）..." />
+				<button id="btnRunAi" class="modal-run">分析视频</button>
+			</div>
+			<div class="modal-body">
+				<div id="aiHint" class="modal-hint">将调用本地 bili-reader 提取视频信息与字幕要点，插入后可点击任意行直接修改。</div>
+				<pre id="aiPre" class="modal-pre hidden"></pre>
+			</div>
+			<div id="aiFoot" class="modal-foot hidden">
+				<button id="btnAiAppend" class="btn-ghost">追加到文档末尾</button>
+				<button id="btnAiReplace" class="modal-run">替换当前文档</button>
+			</div>
+		</div>
+	</div>
+
+	<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "mypoe-bili-reader",
+  "version": "1.0.0",
+  "description": "CLI tool for reading Bilibili video metadata, subtitles, AI conclusions, and comments",
+  "type": "module",
+  "scripts": {
+    "read": "node bili-reader/cli.mjs",
+    "dev": "node web/server.mjs"
+  }
+}
