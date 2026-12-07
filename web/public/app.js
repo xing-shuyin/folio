@@ -8,7 +8,6 @@ const BLOCK_CMDS = [
 	{ cmd: "/quote", label: "引用块", insert: "> ", scope: "line" },
 	{ cmd: "/code", label: "代码块", insert: "```text\n代码内容\n```", scope: "line" },
 	{ cmd: "/hr", label: "分割线", insert: "---", scope: "line" },
-	{ cmd: "/bili", label: "导入 B 站视频", action: "bili", scope: "line" },
 ];
 
 const INLINE_CMDS = [
@@ -419,15 +418,6 @@ function execSlash(idx) {
 	const lines = state.md.split("\n");
 	const line = lines[i];
 
-	if (item.action === "bili") {
-		lines[i] = line.slice(0, range.start) + line.slice(range.end);
-		state.md = lines.join("\n");
-		state.editingIdx = null;
-		renderDoc();
-		openAi();
-		return;
-	}
-
 	if (item.scope === "inline" && range) {
 		const before = line.slice(0, range.start);
 		const after = line.slice(range.end);
@@ -634,66 +624,5 @@ document.getElementById("topDelete").onclick = () => {
 	if (!state.activePath) return;
 	deleteItem("doc", state.activePath);
 };
-
-/* AI Bilibili Modal */
-function openAi() {
-	document.getElementById("aiModal").classList.add("open");
-	setTimeout(() => document.getElementById("bvInput").focus(), 50);
-}
-
-function closeAi() {
-	document.getElementById("aiModal").classList.remove("open");
-}
-
-document.getElementById("topAi").onclick = openAi;
-document.getElementById("aiModal").addEventListener("mousedown", (e) => {
-	if (e.target.id === "aiModal") closeAi();
-});
-
-document.getElementById("btnRunAi").onclick = async () => {
-	const target = document.getElementById("bvInput").value.trim();
-	if (!target) return;
-	const btn = document.getElementById("btnRunAi");
-	const hint = document.getElementById("aiHint");
-	const pre = document.getElementById("aiPre");
-	const foot = document.getElementById("aiFoot");
-
-	btn.disabled = true;
-	btn.textContent = "解析中...";
-	hint.textContent = `正在调用 bili-reader 解析 ${target} ...`;
-	pre.classList.add("hidden");
-	foot.classList.add("hidden");
-
-	try {
-		const res = await api("/api/bili/analyze", { target });
-		hint.textContent = `解析完成：${res.title} (${res.bvid})`;
-		pre.textContent = res.markdown;
-		pre.classList.remove("hidden");
-		foot.classList.remove("hidden");
-	} catch (err) {
-		hint.textContent = `解析失败：${err.message}`;
-	} finally {
-		btn.disabled = false;
-		btn.textContent = "分析视频";
-	}
-};
-
-async function applyAi(mode) {
-	if (!state.activePath) {
-		alert("请先在左侧选择或新建一个文档");
-		return;
-	}
-	const txt = document.getElementById("aiPre").textContent;
-	const oldLen = state.md.split("\n").length;
-	state.md = mode === "replace" ? txt : `${state.md.trim()}\n${txt}`;
-	state.dirty = true;
-	state.editingIdx = mode === "replace" ? 0 : oldLen;
-	closeAi();
-	renderDoc();
-	await autoSave();
-}
-
-document.getElementById("btnAiAppend").onclick = () => applyAi("append");
-document.getElementById("btnAiReplace").onclick = () => applyAi("replace");
 
 loadTree();

@@ -12,14 +12,11 @@ import {
 import http from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BilibiliApiClient, extractBvid } from "../bili-reader/bilibili-api.mjs";
-import { BiliCredentialManager } from "../bili-reader/credentials.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = join(here, "..");
 const contentDir = join(rootDir, "content");
 const publicDir = join(here, "public");
-const biliDataDir = join(rootDir, "bili-reader", ".data");
 const PORT = Number(process.env.PORT) || 3456;
 
 const MIME_TYPES = {
@@ -97,50 +94,6 @@ function readJsonBody(req) {
 		});
 		req.on("error", rejectBody);
 	});
-}
-
-async function analyzeBilibili(target) {
-	const bvid = extractBvid(target);
-	if (!bvid) {
-		throw new Error("无法识别 BV 号或 B 站视频链接");
-	}
-	const cred = new BiliCredentialManager(biliDataDir);
-	const api = new BilibiliApiClient(cred);
-	const info = await api.getVideoInfo(bvid);
-	const firstPage = info.pages?.[0] || { cid: info.cid, page: 1, part: info.title };
-	const sub = await api.getVideoSubtitle(bvid, firstPage.cid, info);
-
-	const lines = [];
-	lines.push(`## ${info.title} (${info.bvid})`);
-	lines.push(`> UP主：${info.owner?.name || "未知"} · 时长：${info.durationStr || ""} · [原视频](${info.url})`);
-	if (info.desc && info.desc.trim() && info.desc.trim() !== "-") {
-		lines.push("### 视频简介");
-		for (const descLine of info.desc.trim().split(/\r?\n/).slice(0, 6)) {
-			if (descLine.trim()) lines.push(`- ${descLine.trim()}`);
-		}
-	}
-
-	const rawText = (sub.timestampedText || sub.fullText || "").trim();
-	if (rawText) {
-		lines.push(`### 视频内容要点（${sub.source || "字幕"}）`);
-		const textLines = rawText
-			.split(/\r?\n/)
-			.map((l) => l.trim())
-			.filter(Boolean)
-			.slice(0, 24);
-		for (const tl of textLines) {
-			lines.push(`- ${tl}`);
-		}
-	} else {
-		lines.push("### 内容提示");
-		lines.push(`- ${sub.hint || "该视频暂无公开字幕，可根据视频简介补充笔记。"}`);
-	}
-
-	return {
-		bvid: info.bvid,
-		title: info.title,
-		markdown: lines.join("\n"),
-	};
 }
 
 const server = http.createServer(async (req, res) => {
@@ -232,12 +185,6 @@ const server = http.createServer(async (req, res) => {
 				unlinkSync(full);
 			}
 			return sendJson(res, 200, { ok: true });
-		}
-
-		if (req.method === "POST" && pathname === "/api/bili/analyze") {
-			const { target } = await readJsonBody(req);
-			const result = await analyzeBilibili(target);
-			return sendJson(res, 200, { ok: true, ...result });
 		}
 
 		// Static files

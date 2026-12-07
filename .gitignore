@@ -1,17 +1,4 @@
 node_modules/
 *.log
 .DS_Store
-
-# 本地登录态 / 运行期数据（绝不可提交）
-bili-reader/.data/
-
-# 本地 ASR 环境与模型缓存（数百 MB）
-bili-reader/.venv-asr/
-bili-reader/.hf-cache/
-bili-reader/.tmp-asr/
-
-# bili-reader 生成产物：转录稿、阅读结果、搜索快照
-bili-reader/asr_*.md
-bili-reader/read_*.md
-bili-reader/output_*.md
-bili-reader/search_*.json
+bili-reader/
